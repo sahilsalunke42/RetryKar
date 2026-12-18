@@ -1,0 +1,77 @@
+// use prisma-8
+
+enum deliveryStatus{
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  RETRYING
+  DEAD_LETTERED
+}
+
+model User {
+  id            String             @id @onCreate(uuid())
+  email         String             @unique 
+  username      String?
+  name          String 
+  passwordHash  String             
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  webhooks      Webhook[]
+  evenst        Event[]
+  
+}
+
+model Webhook {
+  id            String             @id @onCreate(uuid())
+  userId        String             
+  url           String            
+  secret        String
+  isActive      Boolean            @default(true)
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
+
+  user          User               @relation(fields: [userId], references: [id])
+
+  deliveries Delivery[]
+
+  @@unique([userId, url])
+
+  
+}
+
+model Event {
+  id      String      @id @onCreate(uuid())
+  userId  String
+  type    String
+  payload Json      
+  idempotencyKey String?
+  createdAt temporal.CreatedAt
+
+  user    User         @relation(fields:[userId], references: [id])
+
+  deliveries Delivery[]
+
+  @@unique([userId, idempotencyKey])
+}
+
+model Delivery{
+  id      String     @id   @onCreate(uuid())
+  eventId  String
+  endpoint    String
+  status   deliveryStatus  @default(PENDING)
+  attemptCount  Int       @default(0)
+  nextAttempt DateTime?
+  lastError    String?
+
+  createdAt temporal.CreatedAt
+  updatedAt  temporal.UpdatedAt
+
+  webhookId String
+  event     Event   @relation(fields: [eventId], references: [id])
+  webhook   Webhook @relation(fields: [webhookId], references: [id])
+
+  @@unique([eventId, webhookId])
+ 
+}
