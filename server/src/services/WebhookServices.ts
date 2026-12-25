@@ -66,3 +66,20 @@ export const createWebhook = async (input: WebHookPayload) => {
     secret,
   };
 };
+
+export const getWebhooks = async (userId: string) => {
+  if (!userId?.trim()) {
+    throw new Error("User ID is required");
+  }
+
+  const user = await db.orm.public.User.whereUnique({ id: userId }).first();
+
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  return await db.orm.public.Webhook
+    .where({ userId })
+    .select("id", "url", "isActive", "createdAt")
+    .all();
+};
